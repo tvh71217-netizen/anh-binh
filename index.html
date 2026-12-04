@@ -21,7 +21,14 @@
         /* Khung cuộn ngang: 4 cột Mã/Giá/Gợi ý/Ảnh hiện sẵn, cột Sửa/Xoá nằm khuất bên phải,
            vuốt ngang mới hiện ra — tránh bấm nhầm nút Xoá khi đang tra cứu cho khách. */
         .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 10px; }
-        .scroll-hint { font-size: 12px; color: #999; margin: 12px 0 0; }
+        .scroll-hint { font-size: 14px; margin: 12px 0 0; }
+        .guide-link { color: #2980b9; text-decoration: underline; }
+        .guide-box { max-width: 420px; width: 90%; max-height: 82vh; overflow-y: auto; text-align: left; }
+        .guide-box h3 { margin: 0 0 10px; font-size: 18px; text-align: center; }
+        .guide-box h4 { margin: 14px 0 6px; font-size: 15px; color: #2c3e50; }
+        .guide-box p, .guide-box li { font-size: 14px; line-height: 1.5; margin: 0 0 6px; }
+        .guide-box ul { margin: 0 0 6px; padding-left: 20px; }
+        .guide-box code { background: #eef2f1; padding: 1px 6px; border-radius: 3px; font-size: 14px; }
         table { width: 100%; min-width: 470px; table-layout: fixed; border-collapse: collapse; }
         col.c-ma    { width: 100px; }
         /* Cột Mã luôn in đậm và in hoa, kể cả dữ liệu cũ đã lưu bằng chữ thường */
@@ -199,7 +206,7 @@
         </div>
 
 
-        <p class="scroll-hint">Bấm vào nhiều giá để gom câu báo giá (nút góc nhảy số), mở nút đó để copy 1 lần • Vuốt ngang bảng để hiện nút Sửa / Xoá</p>
+        <p class="scroll-hint"><a href="#" class="guide-link" onclick="openGuide(); return false;">📖 Hướng dẫn cú pháp</a></p>
         <div class="table-wrap">
         <table id="lookupTable">
             <colgroup>
@@ -216,6 +223,46 @@
             </thead>
             <tbody id="tableBody"></tbody>
         </table>
+        </div>
+    </div>
+
+    <!-- Hướng dẫn cú pháp tìm kiếm / báo giá -->
+    <div class="modal-overlay" id="guideModal" onclick="if (event.target === this) closeGuide()">
+        <div class="modal-box guide-box">
+            <h3>📖 Hướng dẫn cú pháp</h3>
+
+            <h4>🔍 Tìm bằng từ khoá</h4>
+            <ul>
+                <li>Gõ nhiều từ cách nhau bằng dấu cách, dòng nào có <b>đủ tất cả</b> các từ mới hiện. Thứ tự từ không quan trọng, không phân biệt hoa/thường.</li>
+                <li>Mỗi từ tìm trong cả Mã, Giá và Gợi ý. Gõ thiếu cũng được: <code>dk 55b24</code> ra cả DK 55B24L và DK 55B24LS.</li>
+                <li>Càng thêm từ thì kết quả càng ít: <code>dk 60</code> chỉ còn mã DK có chữ "60".</li>
+            </ul>
+
+            <h4>💰 Chọn giá chiết khấu</h4>
+            <ul>
+                <li>Mặc định khi tìm chỉ hiện giá thường.</li>
+                <li>Thêm <code>2</code> (hoặc <code>2%</code>) ở <b>cuối cùng</b> để chỉ hiện giá chiết khấu 2%. Thêm <code>4</code> (hoặc <code>4%</code>) để hiện giá 4%.</li>
+                <li>Ví dụ: <code>dk 55b24l 2</code> → chỉ giá 2% của DK 55B24L.</li>
+                <li>Số 2 / 4 phải đứng sau ít nhất 1 từ khoá khác, nếu không sẽ bị hiểu là tìm chữ "2" / "4".</li>
+                <li>Dòng nào không có giá 2% / 4% thì vẫn hiện đủ giá.</li>
+                <li>Xoá ô tìm kiếm (nút <b>Xoá từ khoá</b>) để hiện lại tất cả giá.</li>
+            </ul>
+
+            <h4>📋 Gom câu báo giá</h4>
+            <ul>
+                <li>Bấm vào từng giá (chữ gạch chân) để thêm 1 câu báo giá vào nút góc màn hình. Nút đó nhảy số theo số câu đã gom.</li>
+                <li>Giá có chữ "db" thì câu báo giá có thêm "đổi bình cũ".</li>
+                <li>Mở nút góc: gõ sửa trực tiếp từng dòng. Bấm <b>Enter</b> lần 1 ở cuối dòng để thêm dòng "Bảo hành N tháng" bên dưới, Enter lần 2 để xuống dòng.</li>
+                <li><b>Sao chép tất cả</b> copy mọi câu cùng lúc, cách nhau 1 dòng trống.</li>
+                <li><b>Chờ</b> cất danh sách đang làm để báo cho khách khác. Bấm "Chờ 1, 2..." để mở lại. <b>Xoá hết</b> xoá cả danh sách và các mục Chờ.</li>
+            </ul>
+
+            <h4>↔ Sửa / Xoá dòng</h4>
+            <p>Vuốt ngang bảng sang trái để hiện nút Sửa / Xoá.</p>
+
+            <div class="modal-actions" style="margin-top:14px;">
+                <button class="btn-no" onclick="closeGuide()">Đóng</button>
+            </div>
         </div>
     </div>
 
@@ -1198,6 +1245,9 @@
                 row.style.display = match ? "" : "none";
             }
         }
+
+        function openGuide() { document.getElementById("guideModal").classList.add("active"); }
+        function closeGuide() { document.getElementById("guideModal").classList.remove("active"); }
 
         function clearSearch() {
             document.getElementById("searchInput").value = "";
