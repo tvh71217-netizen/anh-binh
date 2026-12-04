@@ -701,12 +701,15 @@
 
         function clearQuotes() {
             document.getElementById("quoteList").innerHTML = "";
+            held = [];
+            saveHeld();
+            renderHeld();
             closeSentenceModal();
         }
 
         async function copySentence() {
             let btn = document.getElementById("copySentenceBtn");
-            let text = quoteTexts().join("\n");
+            let text = quoteTexts().join("\n\n"); // chừa 1 dòng trống giữa các báo giá, dòng cuối không chừa
             if (!text) { btn.textContent = "Chưa có dòng nào"; return; }
             let ok = false;
             try {
