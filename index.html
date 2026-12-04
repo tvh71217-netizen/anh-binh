@@ -232,21 +232,31 @@
             <h3>📖 Hướng dẫn cú pháp</h3>
 
             <h4>🔍 Tìm bằng từ khoá</h4>
+            <p>Cú pháp: <b>Kênh + thông tin bình</b> (viết liền, không phân biệt hoa/thường)</p>
+            <p><b>Kênh:</b> <code>K</code> = khách, <code>G</code> = gara, <code>L</code> = lốp xe</p>
+            <p><b>Thông tin bình:</b></p>
             <ul>
-                <li>Gõ nhiều từ cách nhau bằng dấu cách, dòng nào có <b>đủ tất cả</b> các từ mới hiện. Thứ tự từ không quan trọng, không phân biệt hoa/thường.</li>
-                <li>Mỗi từ tìm trong cả Mã, Giá và Gợi ý. Gõ thiếu cũng được: <code>dk 55b24</code> ra cả DK 55B24L và DK 55B24LS.</li>
-                <li>Càng thêm từ thì kết quả càng ít: <code>dk 60</code> chỉ còn mã DK có chữ "60".</li>
+                <li>Bình 60ah cọc cao: <code>60</code></li>
+                <li>Bình Din60: <code>d60</code></li>
+                <li>Bình AGM LN3: <code>ln3</code></li>
+                <li>Bình 50 cọc thuận: <code>50R</code></li>
+            </ul>
+            <p><b>Ví dụ:</b></p>
+            <ul>
+                <li><code>K60</code>: bình 60ah cọc cao, giá cho khách lẻ</li>
+                <li><code>Gd90</code>: bình Din90, giá cho gara</li>
+                <li><code>Lln4</code>: bình LN4, giá cho lốp xe</li>
+                <li><code>G50R</code>: bình 50R, giá cho gara</li>
             </ul>
 
             <h4>💰 Chọn giá chiết khấu</h4>
+            <p>Với giá gara có chiết khấu 2%, 4%: thêm <code>2</code> hoặc <code>4</code> (hoặc <code>2%</code>, <code>4%</code>) ở cuối, cách 1 dấu cách.</p>
             <ul>
-                <li>Mặc định khi tìm chỉ hiện giá thường.</li>
-                <li>Thêm <code>2</code> (hoặc <code>2%</code>) ở <b>cuối cùng</b> để chỉ hiện giá chiết khấu 2%. Thêm <code>4</code> (hoặc <code>4%</code>) để hiện giá 4%.</li>
-                <li>Ví dụ: <code>dk 55b24l 2</code> → chỉ giá 2% của DK 55B24L.</li>
-                <li>Số 2 / 4 phải đứng sau ít nhất 1 từ khoá khác, nếu không sẽ bị hiểu là tìm chữ "2" / "4".</li>
-                <li>Dòng nào không có giá 2% / 4% thì vẫn hiện đủ giá.</li>
-                <li>Xoá ô tìm kiếm (nút <b>Xoá từ khoá</b>) để hiện lại tất cả giá.</li>
+                <li><code>G75 2</code>: bình 75ah cọc cao, giá ck 2% cho gara</li>
+                <li><code>Gd50r 4</code>: bình Din50R, giá ck 4% cho gara</li>
+                <li><code>G45ah</code>: bình 45ah, giá không ck cho gara</li>
             </ul>
+            <p>Số 2 / 4 phải đứng sau từ khoá khác, nếu không sẽ bị hiểu là tìm chữ "2" / "4". Xoá ô tìm kiếm (nút <b>Xoá từ khoá</b>) để hiện lại tất cả giá.</p>
 
             <h4>📋 Gom câu báo giá</h4>
             <ul>
