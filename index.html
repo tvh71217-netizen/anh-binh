@@ -560,12 +560,12 @@
             ta.rows = 1;
             ta.value = text;
             ta.addEventListener("input", function (ev) {
-                // Enter lần 1 ở cuối ô (chưa có "bảo hành") -> KHÔNG xuống dòng, chỉ hiện " bảo hành N tháng" ngay sau chữ đang gõ.
+                // Enter lần 1 ở cuối ô (chưa có "bảo hành") -> KHÔNG xuống dòng, chỉ hiện "Bảo hành N tháng" ở dòng ngay bên dưới.
                 // Enter lần 2 liên tiếp (đã có "bảo hành") -> xuống dòng bình thường.
                 if (ev.inputType === "insertLineBreak" && r.dataset.months &&
                     ta.selectionStart === ta.value.length && ta.value.slice(-1) === "\n" &&
                     ta.value.toLowerCase().indexOf("bảo hành") === -1) {
-                    ta.value = ta.value.replace(/\s+$/, "") + " bảo hành " + r.dataset.months + " tháng";
+                    ta.value = ta.value.replace(/\s+$/, "") + "\nBảo hành " + r.dataset.months + " tháng";
                     ta.setSelectionRange(ta.value.length, ta.value.length);
                 }
                 autoGrow(ta); updateQuoteCount();
@@ -709,7 +709,7 @@
 
         async function copySentence() {
             let btn = document.getElementById("copySentenceBtn");
-            let text = quoteTexts().join("\n\n"); // chừa 1 dòng trống giữa các báo giá, dòng cuối không chừa
+            let text = quoteTexts().map(function (t) { return t.replace(/\s+$/, ""); }).join("\n\n"); // chừa 1 dòng trống giữa các báo giá, dòng cuối không chừa
             if (!text) { btn.textContent = "Chưa có dòng nào"; return; }
             let ok = false;
             try {
