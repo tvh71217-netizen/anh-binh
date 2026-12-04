@@ -108,6 +108,12 @@
             font-size: 15px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3); cursor: pointer;
         }
         .quote-float.show { display: block; }
+        .held-box { margin-top: 12px; text-align: left; }
+        .held-title { font-size: 13px; color: #888; margin-bottom: 6px; }
+        .held-row { display: flex; flex-wrap: wrap; gap: 6px; }
+        .held-chip { display: inline-flex; align-items: stretch; border: 1px solid #e67e22; border-radius: 18px; background: #fff7ee; overflow: hidden; }
+        .held-tab { border: none; background: transparent; color: #c0651a; font-weight: bold; font-size: 14px; padding: 7px 4px 7px 12px; cursor: pointer; }
+        .held-x { border: none; background: transparent; color: #c0392b; font-size: 14px; padding: 7px 10px 7px 6px; cursor: pointer; }
         .quote-float.bump { animation: quoteBump 0.3s ease; }
         @keyframes quoteBump { 50% { transform: scale(1.25); } }
 
@@ -221,13 +227,14 @@
             <div class="quote-list" id="quoteList"></div>
             <div class="modal-actions">
                 <button class="btn-import" id="copySentenceBtn" onclick="copySentence()">📋 Sao chép tất cả</button>
-                <button class="btn-add" onclick="addBlankQuote()">＋ Thêm dòng</button>
+                <button class="btn-add" id="parkBtn" onclick="parkQuotes()">⏸ Chờ</button>
                 <button class="btn-no" onclick="clearQuotes()">🗑 Xoá hết</button>
                 <button class="btn-no" onclick="closeSentenceModal()">Đóng</button>
             </div>
+            <div class="held-box" id="heldBox" style="display:none;"></div>
         </div>
     </div>
-    <button class="quote-float" id="quoteFloatBtn" onclick="openQuoteBox()">📋 Báo giá (<span id="quoteFloatCount">0</span>)</button>
+    <button class="quote-float" id="quoteFloatBtn" onclick="openQuoteBox()">📋 Báo giá (<span id="quoteFloatCount">0</span>)<span id="quoteFloatHeld"></span></button>
 
     <!-- Xem ảnh lớn -->
     <div class="img-view-overlay" id="imgViewModal" onclick="closeImgModal()">
@@ -282,6 +289,7 @@
 
         window.onload = function () {
             applySuggVisibility();
+            loadHeld();
             document.getElementById("imgBaseInput").value = getImgBase();
             try {
                 let data = JSON.parse(localStorage.getItem("myBatteryData") || "[]");
@@ -552,11 +560,12 @@
             ta.rows = 1;
             ta.value = text;
             ta.addEventListener("input", function (ev) {
-                // Bấm xuống dòng ở cuối ô -> tự hiện "bảo hành N tháng" (chỉ 1 lần mỗi ô)
+                // Enter lần 1 ở cuối ô (chưa có "bảo hành") -> KHÔNG xuống dòng, chỉ hiện " bảo hành N tháng" ngay sau chữ đang gõ.
+                // Enter lần 2 liên tiếp (đã có "bảo hành") -> xuống dòng bình thường.
                 if (ev.inputType === "insertLineBreak" && r.dataset.months &&
                     ta.selectionStart === ta.value.length && ta.value.slice(-1) === "\n" &&
                     ta.value.toLowerCase().indexOf("bảo hành") === -1) {
-                    ta.value += "bảo hành " + r.dataset.months + " tháng";
+                    ta.value = ta.value.replace(/\s+$/, "") + " bảo hành " + r.dataset.months + " tháng";
                     ta.setSelectionRange(ta.value.length, ta.value.length);
                 }
                 autoGrow(ta); updateQuoteCount();
@@ -577,7 +586,8 @@
             let open = document.getElementById("sentenceModal").classList.contains("active");
             document.getElementById("quoteCount").textContent = n ? "(" + n + " dòng)" : "";
             document.getElementById("quoteFloatCount").textContent = n;
-            document.getElementById("quoteFloatBtn").classList.toggle("show", n > 0 && !open);
+            document.getElementById("quoteFloatHeld").textContent = held.length ? " · Chờ " + held.length : "";
+            document.getElementById("quoteFloatBtn").classList.toggle("show", (n > 0 || held.length > 0) && !open);
         }
 
         function addQuote(row, val, isDb, pct) {
@@ -594,10 +604,86 @@
             fb.classList.remove("bump"); void fb.offsetWidth; fb.classList.add("bump");
         }
 
-        function addBlankQuote() {
-            let r = makeQuoteRow("", "");
-            document.getElementById("quoteList").appendChild(r);
-            r.querySelector("textarea").focus();
+        // ===== CHỜ: cất cả danh sách báo giá đang có vào "Chờ 1/2/3..." để làm báo giá cho khách khác =====
+        // held = [{n: số chờ, rows: [{t: chữ, g: số (2)/(4), m: số tháng bảo hành}]}]; nhớ trong localStorage (myBatteryHeld)
+        let held = [];
+        function saveHeld() { try { localStorage.setItem("myBatteryHeld", JSON.stringify(held)); } catch (e) {} }
+        function loadHeld() {
+            try {
+                let v = JSON.parse(localStorage.getItem("myBatteryHeld") || "[]");
+                held = Array.isArray(v) ? v.filter(function (h) { return h && h.n > 0 && Array.isArray(h.rows) && h.rows.length; }) : [];
+            } catch (e) { held = []; }
+            renderHeld();
+        }
+        function snapRows() {
+            return quoteRows().filter(function (r) { return rowText(r).trim() !== ""; })
+                .map(function (r) { return { t: rowText(r), g: r.dataset.tag || "", m: r.dataset.months || "" }; });
+        }
+        function fillRows(a) {
+            let list = document.getElementById("quoteList");
+            list.innerHTML = "";
+            a.forEach(function (x) { list.appendChild(makeQuoteRow(x.t, x.g, x.m)); });
+            quoteRows().forEach(function (r) { autoGrow(r.querySelector("textarea")); });
+        }
+        function parkQuotes() {
+            let btn = document.getElementById("parkBtn");
+            let a = snapRows();
+            if (!a.length) {
+                btn.textContent = "Chưa có dòng";
+                setTimeout(function () { btn.textContent = "⏸ Chờ"; }, 1500);
+                return;
+            }
+            let n = 1;
+            while (held.some(function (h) { return h.n === n; })) n++;
+            held.push({ n: n, rows: a });
+            held.sort(function (x, y) { return x.n - y.n; });
+            saveHeld();
+            fillRows([]);
+            renderHeld();
+            btn.textContent = "✅ Vào Chờ " + n;
+            setTimeout(function () { btn.textContent = "⏸ Chờ"; }, 1500);
+        }
+        // Bấm tab Chờ n -> mở lại danh sách đó. Nếu đang có dòng trong hộp thì hai bên đổi chỗ (dòng đang có cất vào đúng tab này).
+        function openHeld(n) {
+            let i = held.findIndex(function (h) { return h.n === n; });
+            if (i < 0) return;
+            let cur = snapRows(), h = held[i];
+            if (cur.length) held[i] = { n: h.n, rows: cur }; else held.splice(i, 1);
+            saveHeld();
+            fillRows(h.rows);
+            renderHeld();
+        }
+        function delHeld(n) {
+            if (!confirm("Xoá Chờ " + n + "?")) return;
+            held = held.filter(function (h) { return h.n !== n; });
+            saveHeld();
+            renderHeld();
+        }
+        function renderHeld() {
+            let box = document.getElementById("heldBox");
+            box.innerHTML = "";
+            box.style.display = held.length ? "" : "none";
+            if (held.length) {
+                let t = document.createElement("div");
+                t.className = "held-title";
+                t.textContent = "Đang chờ — bấm để mở lại";
+                let row = document.createElement("div");
+                row.className = "held-row";
+                held.forEach(function (h) {
+                    let c = document.createElement("span");
+                    c.className = "held-chip";
+                    let b = document.createElement("button");
+                    b.className = "held-tab";
+                    b.textContent = "Chờ " + h.n + " (" + h.rows.length + ")";
+                    b.onclick = function () { openHeld(h.n); };
+                    let x = document.createElement("button");
+                    x.className = "held-x";
+                    x.textContent = "✕";
+                    x.onclick = function () { delHeld(h.n); };
+                    c.appendChild(b); c.appendChild(x); row.appendChild(c);
+                });
+                box.appendChild(t); box.appendChild(row);
+            }
             updateQuoteCount();
         }
 
