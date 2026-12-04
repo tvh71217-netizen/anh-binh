@@ -60,6 +60,11 @@
         .btn-menu { background: #34495e; white-space: nowrap; }
         .menu-panel { display: none; }
         .menu-panel.open { display: block; }
+        .menu-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+        .menu-item { background: #f4f7f6; color: #2c3e50; text-align: left; font-size: 16px; padding: 12px 14px; border: 1px solid #e3e8e6; }
+        .menu-item.active { background: #34495e; color: #fff; border-color: #34495e; }
+        .menu-sec { display: none; }
+        .menu-sec.open { display: block; }
 
         /* Ảnh sản phẩm */
         .thumb {
@@ -141,7 +146,25 @@
 
         <div id="menuPanel" class="menu-panel">
 
-        <div class="section">
+        <div class="menu-list">
+            <button class="menu-item" data-sec="addSection" onclick="openMenuSection('addSection')">➕ Thêm dữ liệu</button>
+            <button class="menu-item" data-sec="imgSection" onclick="openMenuSection('imgSection')">🖼 Link ảnh</button>
+            <button class="menu-item" data-sec="ioSection" onclick="openMenuSection('ioSection')">⇅ Xuất / Nhập dữ liệu</button>
+            <button class="menu-item" id="toggleSuggBtn" onclick="toggleSugg()">🙈 Ẩn gợi ý</button>
+        </div>
+
+        <div class="section menu-sec" id="addSection">
+            <div class="controls">
+                <input type="text" id="newCode" placeholder="Mã">
+                <input type="text" id="newPrice" placeholder="Giá">
+                <input type="text" id="newSugg" placeholder="Gợi ý">
+                <input type="text" id="newImg" placeholder="Link ảnh riêng (nhiều ảnh thì cách nhau bằng dấu phẩy)">
+                <input type="text" id="newSize" placeholder="Cỡ để báo giá (không bắt buộc), ví dụ: Din60 hoặc 45">
+            </div>
+            <button class="btn-add" id="actionBtn" onclick="saveData()">Thêm dữ liệu</button>
+        </div>
+
+        <div class="section menu-sec" id="ioSection">
             <strong>Xuất / Nhập dữ liệu (để dùng trên thiết bị khác)</strong>
             <div class="file-io" style="margin-top:10px;">
                 <button class="btn-export" onclick="exportData()">⬇ Xuất file (JSON)</button>
@@ -151,7 +174,7 @@
             </div>
         </div>
 
-        <div class="section">
+        <div class="section menu-sec" id="imgSection">
             <strong>Ảnh sản phẩm</strong>
             <p style="font-size:13px; color:#666; margin:8px 0;">
                 Để ảnh trong 1 thư mục (cùng chỗ với file này, hoặc link web/Drive công khai).
@@ -170,20 +193,8 @@
 
         <div class="section">
             <div class="controls">
-                <input type="text" id="newCode" placeholder="Mã">
-                <input type="text" id="newPrice" placeholder="Giá">
-                <input type="text" id="newSugg" placeholder="Gợi ý">
-                <input type="text" id="newImg" placeholder="Link ảnh riêng (nhiều ảnh thì cách nhau bằng dấu phẩy)">
-                <input type="text" id="newSize" placeholder="Cỡ để báo giá (không bắt buộc), ví dụ: Din60 hoặc 45">
-            </div>
-            <button class="btn-add" id="actionBtn" onclick="saveData()">Thêm dữ liệu</button>
-        </div>
-
-        <div class="section">
-            <div class="controls">
                 <input type="text" id="searchInput" placeholder="Tìm kiếm theo từ khoá..." onkeyup="filterTable()">
                 <button class="btn-clear" onclick="clearSearch()">Xoá từ khoá</button>
-                <button class="btn-toggle" id="toggleSuggBtn" onclick="toggleSugg()">🙈 Ẩn gợi ý</button>
             </div>
         </div>
 
@@ -318,12 +329,25 @@
             }
         });
 
-        // Menu thu gọn: gom mục Xuất/Nhập dữ liệu và Ảnh sản phẩm vào 1 nút cho gọn màn hình
-        function toggleMenu() {
+        // Menu thu gọn: bấm ☰ Menu hiện thanh chọn (Thêm dữ liệu / Link ảnh / Xuất-Nhập / Hiện gợi ý).
+        // Bấm 1 mục thì mở đúng phần đó, bấm lại để thu gọn.
+        function toggleMenu(force) {
             let panel = document.getElementById("menuPanel");
             let btn = document.getElementById("menuBtn");
-            panel.classList.toggle("open");
-            btn.textContent = panel.classList.contains("open") ? "✕ Đóng menu" : "☰ Menu";
+            let open = typeof force === "boolean" ? force : !panel.classList.contains("open");
+            panel.classList.toggle("open", open);
+            btn.textContent = open ? "✕ Đóng menu" : "☰ Menu";
+            if (!open) openMenuSection(null);
+        }
+        function openMenuSection(id) {
+            let secs = document.querySelectorAll(".menu-sec");
+            Array.prototype.forEach.call(secs, function (el) {
+                let show = el.id === id && !el.classList.contains("open");
+                el.classList.toggle("open", show);
+            });
+            Array.prototype.forEach.call(document.querySelectorAll(".menu-item[data-sec]"), function (b) {
+                b.classList.toggle("active", !!id && b.dataset.sec === id && document.getElementById(id).classList.contains("open"));
+            });
         }
 
         // ================= PHẦN GIÁ → CÂU BÁO GIÁ =================
@@ -1068,6 +1092,7 @@
                 renderImgCell(currentEditRow);
                 document.getElementById("actionBtn").textContent = "Thêm dữ liệu";
                 currentEditRow = null;
+                toggleMenu(false);
             } else {
                 addRow(code, price, sugg, img, true, size);
             }
@@ -1103,6 +1128,10 @@
             document.getElementById("newSize").value = row.dataset.size || "";
             document.getElementById("actionBtn").textContent = "Cập nhật dữ liệu";
             currentEditRow = row;
+            toggleMenu(true);
+            let sec = document.getElementById("addSection");
+            if (!sec.classList.contains("open")) openMenuSection("addSection");
+            window.scrollTo({ top: 0, behavior: "smooth" });
         }
 
         // Bước 1: mở modal xác nhận thay vì xoá ngay
