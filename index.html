@@ -848,6 +848,9 @@
         // (ví dụ mã "BO 80D26L" thì ảnh phụ tên "bo-80d26l-2.jpg") và bỏ vào cùng thư mục ảnh.
         // App sẽ tự dò các ảnh -2, -3... liên tiếp cho tới khi không thấy nữa thì dừng.
 
+        // Đổi mỗi lần mở app để trình duyệt tải ảnh mới, không dùng lại ảnh cũ đã lưu
+        const IMG_VER = "?v=" + Date.now();
+
         function getImgBase() {
             return localStorage.getItem("myBatteryImgBase") || "anh/";
         }
@@ -904,7 +907,7 @@
                 let slotStem = stem + "-" + n;
                 let foundUrl = null;
                 for (let e of IMG_EXTS) {
-                    let url = getImgBase() + slotStem + e;
+                    let url = getImgBase() + slotStem + e + IMG_VER;
                     if (await probeImgExists(url)) { foundUrl = url; break; }
                 }
                 if (!foundUrl) break;
@@ -925,7 +928,7 @@
             } else {
                 let stem = codeToStem(code);
                 let base = getImgBase() + stem;
-                list = IMG_EXTS.map(function (e) { return base + e; });
+                list = IMG_EXTS.map(function (e) { return base + e + IMG_VER; });
                 probeAutoExtraPhotos(stem, extraUrls); // chạy nền, không chặn hiện ảnh đầu tiên
             }
             let i = 0;
