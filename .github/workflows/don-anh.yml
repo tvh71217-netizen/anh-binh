@@ -1,10 +1,9 @@
 name: Don anh cu
 on:
   push:
-    paths: ['anh/**']
+    branches: [main]
 permissions:
   contents: write
-  pages: write
 concurrency: don-anh
 jobs:
   don:
@@ -14,11 +13,9 @@ jobs:
         with:
           fetch-depth: 0
       - name: Xoa anh cu khac duoi
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git config core.quotepath false
-          moi=$(git diff --name-only --diff-filter=AM ${{ github.event.before }} HEAD -- anh/)
+          moi=$(git diff --name-only --diff-filter=AM ${{ github.event.before }} HEAD | grep -iE '\.(jpg|jpeg|png|webp)$' || true)
           echo "$moi" | while IFS= read -r f; do
             [ -n "$f" ] || continue
             for cu in "${f%.*}".*; do
@@ -28,8 +25,7 @@ jobs:
             done
           done
           git diff --cached --quiet && exit 0
-          git config user.name "don-anh"
-          git config user.email "actions@github.com"
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
           git commit -m "Xoa anh cu"
           git push
-          gh api -X POST repos/${{ github.repository }}/pages/builds || true
